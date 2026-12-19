@@ -145,6 +145,10 @@ export default function MainMenu() {
             <Text style={styles.secondaryBtnText}>Rules</Text>
           </TouchableOpacity>
         </View>
+
+        <TouchableOpacity style={styles.secondaryBtn} onPress={() => router.push('/primiera')}>
+          <Text style={styles.secondaryBtnText}>Primiera Calculator</Text>
+        </TouchableOpacity>
       </View>
     </View>
   );

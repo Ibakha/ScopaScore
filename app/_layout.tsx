@@ -20,6 +20,7 @@ function AppStack() {
       <Stack.Screen name="new-game" options={{ title: 'New Game' }} />
       <Stack.Screen name="history" options={{ title: 'History' }} />
       <Stack.Screen name="rules" options={{ title: 'Rules' }} />
+      <Stack.Screen name="primiera" options={{ title: 'Primiera Calculator' }} />
       <Stack.Screen name="game/[id]" options={{ title: 'Scoreboard' }} />
       <Stack.Screen name="game/[id]/round" options={{ title: 'Add Round' }} />
     </Stack>

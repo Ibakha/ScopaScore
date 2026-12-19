@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useDatabase } from '../../../db/context';
 import { addRound, finishGame, getGame, getPlayerTotals, getPlayers } from '../../../db/queries';
 import { useTheme } from '../../../hooks/useTheme';
 import { type ThemeColors } from '../../../constants/Colors';
 import type { Player } from '../../../types';
+import { PrimieraCalculator, resultText } from '../../../components/PrimieraCalculator';
+import { primieraWinner, type PrimieraHand } from '../../../utils/primiera';
 
 type BonusKey = 'carte' | 'denari' | 'settebello' | 'primiera';
 
@@ -79,6 +81,27 @@ const makeStyles = (c: ThemeColors) =>
       marginTop: 8,
     },
     saveBtnText: { color: c.accent, fontSize: 18, fontWeight: 'bold' },
+    calcLink: {
+      alignSelf: 'flex-start',
+      marginTop: 12,
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      borderRadius: 8,
+      backgroundColor: c.accent,
+    },
+    calcLinkText: { color: c.primary, fontWeight: '700', fontSize: 13 },
+    modalHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      backgroundColor: c.headerBg,
+    },
+    modalTitle: { color: c.headerTint, fontSize: 18, fontWeight: 'bold' },
+    modalClose: { color: c.headerTint, fontSize: 15, fontWeight: '600' },
+    resultBox: { backgroundColor: c.primary, borderRadius: 12, padding: 14, marginBottom: 14 },
+    resultText: { color: c.accent, fontSize: 15, fontWeight: 'bold', textAlign: 'center' },
   });
 
 export default function RoundScreen() {
@@ -97,6 +120,18 @@ export default function RoundScreen() {
     settebello: null,
     primiera: null,
   });
+
+  const [calcOpen, setCalcOpen] = useState(false);
+  const [hands, setHands] = useState<Record<number, PrimieraHand>>({});
+  const calcResult = primieraWinner(hands);
+
+  const applyPrimiera = () => {
+    setBonuses((prev) => ({
+      ...prev,
+      primiera: calcResult.kind === 'winner' ? calcResult.playerId : null,
+    }));
+    setCalcOpen(false);
+  };
 
   useEffect(() => {
     (async () => {
@@ -204,12 +239,39 @@ export default function RoundScreen() {
               </Text>
             </TouchableOpacity>
           </View>
+          {key === 'primiera' && (
+            <TouchableOpacity style={styles.calcLink} onPress={() => setCalcOpen(true)}>
+              <Text style={styles.calcLinkText}>Calculate Primiera</Text>
+            </TouchableOpacity>
+          )}
         </View>
       ))}
 
       <TouchableOpacity style={styles.saveBtn} onPress={handleSave}>
         <Text style={styles.saveBtnText}>Save Round</Text>
       </TouchableOpacity>
+
+      <Modal visible={calcOpen} animationType="slide" onRequestClose={() => setCalcOpen(false)}>
+        <View style={styles.container}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>Primiera Calculator</Text>
+            <TouchableOpacity onPress={() => setCalcOpen(false)}>
+              <Text style={styles.modalClose}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+          <ScrollView contentContainerStyle={styles.content}>
+            <View style={styles.resultBox}>
+              <Text style={styles.resultText}>{resultText(calcResult, players)}</Text>
+            </View>
+            <PrimieraCalculator players={players} hands={hands} onChange={setHands} />
+            <TouchableOpacity style={styles.saveBtn} onPress={applyPrimiera}>
+              <Text style={styles.saveBtnText}>
+                {calcResult.kind === 'winner' ? 'Apply Result' : 'Apply (No Point)'}
+              </Text>
+            </TouchableOpacity>
+          </ScrollView>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
